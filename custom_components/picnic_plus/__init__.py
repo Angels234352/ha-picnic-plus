@@ -320,6 +320,11 @@ class History:
             for word in words:
                 best = 0.0
                 for tok in tokens:
+                    if len(word) <= 2:
+                        # Short words ("L", "XL", "S") are sizes: exact match only.
+                        if tok.strip(".") == word:
+                            best = 3.0
+                        continue
                     if tok == word or tok.endswith(word):
                         best = max(best, 3.0)
                     elif tok.startswith(word):
