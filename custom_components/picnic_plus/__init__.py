@@ -113,6 +113,38 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9%,. ]+", " ", text).strip()
 
 
+_UNIT = r"(?:g|gr|kg|ml|l|ltr|liter|st(?:ü|ue)ck|stk|pck|packung|dose|dosen|glas|gläser|bund|netz)"
+
+
+def clean_term(text: str) -> dict[str, Any]:
+    """Turn a human shopping-list entry into a search keyword.
+
+    "Cashews 100 g" -> "Cashews", "Forelle (1, ungeschuppt)" -> "Forelle".
+    Entries naming several products ("Reis oder Quinoa", "Essig, Lorbeer")
+    are flagged ``unclear``; ``parts`` then holds each product on its own.
+    """
+    raw = text.strip()
+    rest = re.sub(r"^[0-9]+ *[x×]? +", "", raw)
+    rest = re.sub(r"\([^)]*\)", " ", rest)
+    # Quantities first, so "0,5 l" does not count as a list separator.
+    rest = re.sub(r"\bca\.? *(?=[0-9])", " ", rest, flags=re.I)
+    rest = re.sub(rf"\b[0-9]+(?:[.,][0-9]+)? *{_UNIT}\b\.?", " ", rest, flags=re.I)
+    rest = re.sub(r"\b[0-9]+ *sorten\b", " ", rest, flags=re.I)
+    rest = re.sub(r"\b(?:falls|wenn) nicht (?:da|vorhanden)\b", " ", rest, flags=re.I)
+
+    def _tidy(part: str) -> str:
+        return re.sub(r"\s+", " ", part).strip(" -–.")
+
+    parts = [
+        p
+        for p in (_tidy(x) for x in re.split(r"\boder\b|,|;|/|\bbzw\.?", rest, flags=re.I))
+        if p
+    ]
+    unclear = len(parts) > 1
+    keyword = parts[0] if parts else _tidy(rest)
+    return {"keyword": keyword or raw, "unclear": unclear, "parts": parts or [raw]}
+
+
 def _line_quantity(line: Any, article: Any) -> int:
     for dec in _g(article, "decorators", []) or []:
         if _g(dec, "type") == "QUANTITY" and _g(dec, "quantity"):
@@ -373,12 +405,31 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await history.async_load()
     hass.data[DOMAIN] = history
 
+    async def _search_clean(client, term: str, limit: int) -> list[dict[str, Any]]:
+        """Search the cleaned term; for an unclear entry, every part in turn."""
+        cleaned = clean_term(term)
+        terms = cleaned["parts"] if cleaned["unclear"] else [cleaned["keyword"]]
+        per_term = max(2, -(-limit // len(terms)))
+        found: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for t in terms:
+            for prod in await hass.async_add_executor_job(_search, client, t, per_term):
+                if prod["id"] not in seen:
+                    seen.add(prod["id"])
+                    found.append(prod)
+        return found[:limit]
+
     async def handle_search(call: ServiceCall) -> ServiceResponse:
         client = _picnic_client(hass)
-        products = await hass.async_add_executor_job(
-            _search, client, call.data["term"], call.data["limit"]
-        )
-        return {"term": call.data["term"], "products": products}
+        products = await _search_clean(client, call.data["term"], call.data["limit"])
+        cleaned = clean_term(call.data["term"])
+        return {
+            "term": call.data["term"],
+            "keyword": cleaned["keyword"],
+            "unclear": cleaned["unclear"],
+            "parts": cleaned["parts"],
+            "products": products,
+        }
 
     async def handle_sync(call: ServiceCall) -> ServiceResponse:
         client = _picnic_client(hass)
@@ -428,17 +479,26 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def handle_reorder(call: ServiceCall) -> ServiceResponse:
         client = _picnic_client(hass)
-        keyword: str = call.data["keyword"]
+        original: str = call.data["keyword"]
+        cleaned = clean_term(original)
+        keyword: str = cleaned["keyword"]
         amount: int = call.data["amount"]
         n_alt: int = call.data["alternatives"]
 
         async def alternatives(exclude: str | None) -> list[dict[str, Any]]:
             if not n_alt:
                 return []
-            found = await hass.async_add_executor_job(
-                _search, client, keyword, n_alt + 1
-            )
+            found = await _search_clean(client, original, n_alt + 1)
             return [p for p in found if p["id"] != exclude][:n_alt]
+
+        if cleaned["unclear"]:
+            return {
+                "status": "unclear",
+                "keyword": keyword,
+                "parts": cleaned["parts"],
+                "message": f"„{original}“ nennt mehrere Produkte – bitte aufteilen oder eins wählen.",
+                "alternatives": await alternatives(None),
+            }
 
         hits = history.find(keyword)
         if not hits:

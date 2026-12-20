@@ -29,5 +29,11 @@ data:
 response_variable: r
 ```
 
-`r.status` ist `added`, `unavailable` oder `not_in_history`; bei den letzten beiden
+`r.status` ist `added`, `unavailable`, `not_in_history` oder `unclear` (mehrere Produkte in einem Eintrag, z. B. „Reis oder Quinoa“); bei den letzten drei
 enthält `r.alternatives` passende Produkte aus der Picnic-Suche.
+
+## Bereinigung von Listeneinträgen
+
+Suche und Nachbestellen bereinigen Einträge automatisch: Mengen und Einheiten
+(„Cashews 100 g“, „Olivenöl 0,5 l“), Hinweise in Klammern („Forelle (frisch)“)
+und „falls nicht da“ werden ignoriert.
