@@ -11,6 +11,10 @@ search:
         number:
           min: 1
           max: 50
+    publish:
+      default: false
+      selector:
+        boolean:
 sync_history:
   fields:
     deliveries:

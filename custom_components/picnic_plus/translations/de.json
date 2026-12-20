@@ -23,6 +23,10 @@
         "limit": {
           "name": "Anzahl",
           "description": "Maximale Anzahl Treffer."
+        },
+        "publish": {
+          "name": "Im Sensor anzeigen",
+          "description": "Treffer (mit Bildern) im Sensor „Picnic Auswahl“ für das Dashboard bereitstellen."
         }
       }
     },

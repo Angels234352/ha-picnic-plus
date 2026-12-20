@@ -4,7 +4,7 @@ Erweitert die eingebaute **Picnic**-Integration um:
 
 | Dienst | Was er macht |
 |---|---|
-| `picnic_plus.search` | Produkte bei Picnic suchen (Antwort mit ID, Name, Packung, Preis) |
+| `picnic_plus.search` | Produkte bei Picnic suchen (Antwort mit ID, Name, Packung, Preis, Bild). Mit `publish: true` landen die Treffer im Sensor `sensor.picnic_auswahl` fürs Dashboard |
 | `picnic_plus.sync_history` | Gelieferte Bestellungen lesen und jedes Produkt in `todo.bestellhistorie` schreiben |
 | `picnic_plus.history` | Bereits bestellte Produkte abfragen, z. B. Stichwort „Milch“ |
 | `picnic_plus.reorder` | „Milch“ → zuletzt bestellte Milch in den Warenkorb. Gibt es sie nicht mehr, kommen Alternativen zurück (`status: unavailable`) |

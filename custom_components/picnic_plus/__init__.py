@@ -24,6 +24,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
+from .sensor import SELECTION_KEY
 from .const import (
     DEFAULT_ALTERNATIVES,
     DEFAULT_DELIVERIES,
@@ -37,6 +38,10 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Same public image CDN the python-picnic-api2 helper uses.
+IMAGE_BASE_URL = "https://storefront-prod.nl.picnicinternational.com/static/images"
+PLATFORMS = ["sensor"]
+
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 SERVICE_SEARCH = "search"
@@ -49,6 +54,7 @@ SEARCH_SCHEMA = vol.Schema(
     {
         vol.Required("term"): cv.string,
         vol.Optional("limit", default=10): vol.All(vol.Coerce(int), vol.Range(1, 50)),
+        vol.Optional("publish", default=False): cv.boolean,
     }
 )
 SYNC_SCHEMA = vol.Schema(
@@ -173,9 +179,11 @@ def _product_dict(item: Any) -> dict[str, Any]:
     price = _g(item, "display_price")
     if price is None:
         price = _g(item, "price")
+    image_id = _g(item, "image_id")
     return {
         "id": _g(item, "id"),
         "name": _g(item, "name"),
+        "image_url": f"{IMAGE_BASE_URL}/{image_id}/small.png" if image_id else None,
         "unit_quantity": _g(item, "unit_quantity"),
         "price": price,
         "price_text": f"{_euro(price)} €" if price is not None else "",
@@ -428,6 +436,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         client = _picnic_client(hass)
         products = await _search_clean(client, call.data["term"], call.data["limit"])
         cleaned = clean_term(call.data["term"])
+        if call.data["publish"] and (sensor := hass.data.get(SELECTION_KEY)):
+            sensor.publish(call.data["term"], products)
         return {
             "term": call.data["term"],
             "keyword": cleaned["keyword"],
@@ -572,8 +582,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    return True
+    hass.data.pop(SELECTION_KEY, None)
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

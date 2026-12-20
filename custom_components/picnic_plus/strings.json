@@ -23,6 +23,10 @@
         "limit": {
           "name": "Limit",
           "description": "Maximum results."
+        },
+        "publish": {
+          "name": "Publish",
+          "description": "Publish the hits (with images) on the “Picnic Auswahl” sensor."
         }
       }
     },
