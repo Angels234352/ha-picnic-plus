@@ -88,8 +88,19 @@ CATEGORIES: list[tuple[str, list[str]]] = [
     ]),
 ]
 
+# Checked before CATEGORIES: names whose keywords would otherwise point to
+# the wrong group (e.g. "Pudding Schokolade", "Passata Tomatenpüree").
+PRIORITY: list[tuple[str, list[str]]] = [
+    ("Milch, Käse & Eier", [r"pudding", r"grießbrei", r"griessbrei", r"milchreis"]),
+    ("Vorrat & Konserven", [r"passata", r"tomatenpüree", r"tomatenmark",
+                            r"meerrettich", r"polenta", r"grieß\b", r"in olivenöl\b(?!.*fisch)"]),
+    ("Obst & Gemüse", [r"broccoli", r"brokkoli"]),
+]
+
 CATEGORY_ORDER = [name for name, _ in CATEGORIES] + [SONSTIGES]
-_COMPILED = [(name, [re.compile(w) for w in words]) for name, words in CATEGORIES]
+_COMPILED = [
+    (name, [re.compile(w) for w in words]) for name, words in PRIORITY + CATEGORIES
+]
 
 
 def categorize(name: str) -> str:
