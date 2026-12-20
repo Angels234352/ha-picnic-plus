@@ -41,6 +41,10 @@
         "write_todo": {
           "name": "Write list",
           "description": "Also write products to the to-do list."
+        },
+        "rebuild": {
+          "name": "Rebuild",
+          "description": "Discard the stored history and read it again."
         }
       }
     },

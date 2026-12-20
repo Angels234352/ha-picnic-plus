@@ -28,6 +28,10 @@ sync_history:
       default: true
       selector:
         boolean:
+    rebuild:
+      default: false
+      selector:
+        boolean:
 history:
   fields:
     keyword:

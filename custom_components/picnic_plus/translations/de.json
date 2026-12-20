@@ -41,6 +41,10 @@
         "write_todo": {
           "name": "In Liste schreiben",
           "description": "Produkte auch in die To-do-Liste schreiben."
+        },
+        "rebuild": {
+          "name": "Neu aufbauen",
+          "description": "Gespeicherte Picnic-Historie verwerfen und neu einlesen."
         }
       }
     },

@@ -58,6 +58,7 @@ SYNC_SCHEMA = vol.Schema(
         ),
         vol.Optional("todo_entity", default=DEFAULT_HISTORY_LIST): cv.entity_id,
         vol.Optional("write_todo", default=True): cv.boolean,
+        vol.Optional("rebuild", default=False): cv.boolean,
     }
 )
 REORDER_SCHEMA = vol.Schema(
@@ -185,13 +186,18 @@ def _fetch_deliveries(client, limit: int, known: set[str]) -> list[dict[str, Any
                 for article in _items(line):
                     if not _g(article, "id"):
                         continue
+                    count = _line_quantity(line, article)
+                    # The article's own "price" is not reliable in delivery
+                    # payloads; the line total divided by the count is.
+                    line_price = _g(line, "display_price") or _g(line, "price")
+                    price = round(line_price / count) if line_price else None
                     lines.append(
                         {
                             "id": _g(article, "id"),
                             "name": _g(article, "name") or "?",
                             "unit_quantity": _g(article, "unit_quantity") or "",
-                            "price": _g(article, "price"),
-                            "count": _line_quantity(line, article),
+                            "price": price,
+                            "count": count,
                         }
                     )
         out.append({"delivery_id": delivery_id, "date": date, "lines": lines})
@@ -266,14 +272,38 @@ class History:
         return changed
 
     def find(self, keyword: str) -> list[dict[str, Any]]:
+        """Products matching every word, best match first.
+
+        German compounds carry their meaning in the last part, so a name
+        token that *ends* with the keyword ("Vollmilch", "H-Milch") scores
+        higher than one that only starts with it ("Milchreis").
+        """
         words = _norm(keyword).split()
-        hits = [
-            p
-            for p in self.products.values()
-            if words and all(w in _norm(p.get("name", "")) for w in words)
-        ]
-        hits.sort(key=lambda p: (p.get("last", ""), p.get("orders", 0)), reverse=True)
-        return hits
+        if not words:
+            return []
+        scored: list[tuple[float, dict[str, Any]]] = []
+        for prod in self.products.values():
+            tokens = _norm(prod.get("name", "")).split()
+            total = 0.0
+            for word in words:
+                best = 0.0
+                for tok in tokens:
+                    if tok == word or tok.endswith(word):
+                        best = max(best, 3.0)
+                    elif tok.startswith(word):
+                        best = max(best, 1.0)
+                    elif word in tok:
+                        best = max(best, 0.5)
+                if not best:
+                    break
+                total += best
+            else:
+                scored.append((total, prod))
+        scored.sort(
+            key=lambda sp: (sp[0], sp[1].get("last", ""), sp[1].get("orders", 0)),
+            reverse=True,
+        )
+        return [prod for _, prod in scored]
 
 
 def _description(prod: dict[str, Any]) -> str:
@@ -352,6 +382,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def handle_sync(call: ServiceCall) -> ServiceResponse:
         client = _picnic_client(hass)
+        if call.data["rebuild"]:
+            history.data = {"deliveries": [], "products": {}}
         known = set(history.data["deliveries"])
         deliveries = await hass.async_add_executor_job(
             _fetch_deliveries, client, call.data["deliveries"], known
