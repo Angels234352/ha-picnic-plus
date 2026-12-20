@@ -107,6 +107,10 @@
           "description": "Picnic image id"
         }
       }
+    },
+    "refresh_orders": {
+      "name": "Refresh open orders",
+      "description": "Reloads open Picnic and Flaschenpost orders with their items."
     }
   }
 }

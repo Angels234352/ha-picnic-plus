@@ -107,6 +107,10 @@
           "description": "Picnic-Bild-ID"
         }
       }
+    },
+    "refresh_orders": {
+      "name": "Offene Bestellungen aktualisieren",
+      "description": "Lädt offene Picnic- und Flaschenpost-Bestellungen mit ihren Waren neu."
     }
   }
 }

@@ -83,3 +83,4 @@ image_check:
       required: true
       selector:
         text:
+refresh_orders:

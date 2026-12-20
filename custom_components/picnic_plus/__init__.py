@@ -25,7 +25,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .bilder import ImageFetcher, PicnicImageView, image_url
-from .sensor import SELECTION_KEY
+from .sensor import ORDERS_KEY, SELECTION_KEY
 from .const import (
     DEFAULT_ALTERNATIVES,
     DEFAULT_DELIVERIES,
@@ -49,6 +49,7 @@ SERVICE_REORDER = "reorder"
 SERVICE_ADD_PRODUCT = "add_product"
 SERVICE_HISTORY = "history"
 SERVICE_IMAGE_CHECK = "image_check"
+SERVICE_REFRESH_ORDERS = "refresh_orders"
 IMAGE_CHECK_SCHEMA = vol.Schema({vol.Required("image_id"): cv.string})
 
 SEARCH_SCHEMA = vol.Schema(
@@ -422,6 +423,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     fetcher = ImageFetcher(hass)
     hass.http.register_view(PicnicImageView(fetcher))
 
+    async def handle_refresh_orders(call: ServiceCall) -> ServiceResponse:
+        sensor = hass.data.get(ORDERS_KEY)
+        if sensor is None:
+            raise HomeAssistantError("Sensor 'Offene Bestellungen' ist nicht geladen.")
+        await sensor.async_refresh()
+        return {"orders": sensor.extra_state_attributes["orders"]}
+
     async def handle_image_check(call: ServiceCall) -> ServiceResponse:
         return {"results": await fetcher.check(call.data["image_id"])}
 
@@ -587,6 +595,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         SupportsResponse.ONLY,
     )
     hass.services.async_register(
+        DOMAIN,
+        SERVICE_REFRESH_ORDERS,
+        handle_refresh_orders,
+        vol.Schema({}),
+        SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
         DOMAIN, SERVICE_ADD_PRODUCT, handle_add, ADD_SCHEMA, SupportsResponse.OPTIONAL
     )
     hass.services.async_register(
@@ -602,4 +617,5 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.pop(SELECTION_KEY, None)
+    hass.data.pop(ORDERS_KEY, None)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
