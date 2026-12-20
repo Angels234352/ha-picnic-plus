@@ -1,0 +1,94 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Picnic Plus",
+        "description": "Uses the login of the existing Picnic integration. Nothing to enter."
+      }
+    },
+    "abort": {
+      "picnic_missing": "Set up the Picnic integration first.",
+      "single_instance_allowed": "Picnic Plus is already set up."
+    }
+  },
+  "services": {
+    "search": {
+      "name": "Search products",
+      "description": "Searches Picnic and returns the products.",
+      "fields": {
+        "term": {
+          "name": "Term",
+          "description": "What to search for."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Maximum results."
+        }
+      }
+    },
+    "sync_history": {
+      "name": "Sync order history",
+      "description": "Reads delivered Picnic orders and writes each product to the history list.",
+      "fields": {
+        "deliveries": {
+          "name": "Deliveries",
+          "description": "How many recent deliveries to check."
+        },
+        "todo_entity": {
+          "name": "List",
+          "description": "To-do list for the history."
+        },
+        "write_todo": {
+          "name": "Write list",
+          "description": "Also write products to the to-do list."
+        }
+      }
+    },
+    "history": {
+      "name": "Query order history",
+      "description": "Returns previously ordered products, optionally filtered.",
+      "fields": {
+        "keyword": {
+          "name": "Keyword",
+          "description": "Filter, e.g. milk."
+        }
+      }
+    },
+    "reorder": {
+      "name": "Reorder",
+      "description": "Adds the last ordered product for a keyword to the cart, or returns alternatives.",
+      "fields": {
+        "keyword": {
+          "name": "Keyword",
+          "description": "e.g. milk"
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "Count"
+        },
+        "add_to_cart": {
+          "name": "Add to cart",
+          "description": "Off: only look up."
+        },
+        "alternatives": {
+          "name": "Alternatives",
+          "description": "How many alternatives when unavailable."
+        }
+      }
+    },
+    "add_product": {
+      "name": "Add product",
+      "description": "Adds a product by ID to the cart.",
+      "fields": {
+        "product_id": {
+          "name": "Product ID",
+          "description": "Picnic product ID."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "Count"
+        }
+      }
+    }
+  }
+}

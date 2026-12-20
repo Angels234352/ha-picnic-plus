@@ -1,0 +1,14 @@
+{
+  "domain": "picnic_plus",
+  "name": "Picnic Plus",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["picnic", "todo"],
+  "documentation": "https://github.com/Angels234352/ha-picnic-plus",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Angels234352/ha-picnic-plus/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

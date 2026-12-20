@@ -1,0 +1,94 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Picnic Plus",
+        "description": "Nutzt die Anmeldung der bestehenden Picnic-Integration. Keine weiteren Angaben nötig."
+      }
+    },
+    "abort": {
+      "picnic_missing": "Bitte zuerst die Picnic-Integration einrichten.",
+      "single_instance_allowed": "Picnic Plus ist bereits eingerichtet."
+    }
+  },
+  "services": {
+    "search": {
+      "name": "Produkte suchen",
+      "description": "Sucht Produkte bei Picnic und gibt sie als Antwort zurück.",
+      "fields": {
+        "term": {
+          "name": "Suchbegriff",
+          "description": "Wonach gesucht wird."
+        },
+        "limit": {
+          "name": "Anzahl",
+          "description": "Maximale Anzahl Treffer."
+        }
+      }
+    },
+    "sync_history": {
+      "name": "Bestellhistorie abgleichen",
+      "description": "Liest gelieferte Picnic-Bestellungen und schreibt jedes Produkt in die Bestellhistorie.",
+      "fields": {
+        "deliveries": {
+          "name": "Lieferungen",
+          "description": "Wie viele der letzten Lieferungen geprüft werden."
+        },
+        "todo_entity": {
+          "name": "Liste",
+          "description": "To-do-Liste für die Bestellhistorie."
+        },
+        "write_todo": {
+          "name": "In Liste schreiben",
+          "description": "Produkte auch in die To-do-Liste schreiben."
+        }
+      }
+    },
+    "history": {
+      "name": "Bestellhistorie abfragen",
+      "description": "Gibt bereits bestellte Produkte zurück, optional gefiltert.",
+      "fields": {
+        "keyword": {
+          "name": "Stichwort",
+          "description": "Filter, z. B. Milch."
+        }
+      }
+    },
+    "reorder": {
+      "name": "Nachbestellen",
+      "description": "Legt das zuletzt bestellte Produkt zu einem Stichwort in den Warenkorb. Gibt es das nicht mehr, kommen Alternativen zurück.",
+      "fields": {
+        "keyword": {
+          "name": "Stichwort",
+          "description": "z. B. Milch"
+        },
+        "amount": {
+          "name": "Menge",
+          "description": "Anzahl"
+        },
+        "add_to_cart": {
+          "name": "In den Warenkorb",
+          "description": "Aus: nur nachsehen, nichts hinzufügen."
+        },
+        "alternatives": {
+          "name": "Alternativen",
+          "description": "Wie viele Alternativen bei Nichtverfügbarkeit."
+        }
+      }
+    },
+    "add_product": {
+      "name": "Produkt hinzufügen",
+      "description": "Legt ein Produkt per Produkt-ID in den Warenkorb.",
+      "fields": {
+        "product_id": {
+          "name": "Produkt-ID",
+          "description": "Picnic-Produkt-ID, z. B. aus Suche oder Historie."
+        },
+        "amount": {
+          "name": "Menge",
+          "description": "Anzahl"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+search:
+  fields:
+    term:
+      required: true
+      example: Milch
+      selector:
+        text:
+    limit:
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 50
+sync_history:
+  fields:
+    deliveries:
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 200
+    todo_entity:
+      default: todo.bestellhistorie
+      selector:
+        entity:
+          domain: todo
+    write_todo:
+      default: true
+      selector:
+        boolean:
+history:
+  fields:
+    keyword:
+      example: Milch
+      selector:
+        text:
+reorder:
+  fields:
+    keyword:
+      required: true
+      example: Milch
+      selector:
+        text:
+    amount:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 50
+    add_to_cart:
+      default: true
+      selector:
+        boolean:
+    alternatives:
+      default: 5
+      selector:
+        number:
+          min: 0
+          max: 20
+add_product:
+  fields:
+    product_id:
+      required: true
+      selector:
+        text:
+    amount:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 50
