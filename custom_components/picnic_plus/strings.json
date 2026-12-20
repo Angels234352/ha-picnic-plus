@@ -97,6 +97,16 @@
           "description": "Count"
         }
       }
+    },
+    "image_check": {
+      "name": "Image check",
+      "description": "Tests which Picnic image URLs load for an image id.",
+      "fields": {
+        "image_id": {
+          "name": "Image ID",
+          "description": "Picnic image id"
+        }
+      }
     }
   }
 }

@@ -24,6 +24,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
+from .bilder import ImageFetcher, PicnicImageView, image_url
 from .sensor import SELECTION_KEY
 from .const import (
     DEFAULT_ALTERNATIVES,
@@ -38,8 +39,6 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
-# Same public image CDN the python-picnic-api2 helper uses.
-IMAGE_BASE_URL = "https://storefront-prod.nl.picnicinternational.com/static/images"
 PLATFORMS = ["sensor"]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -49,6 +48,8 @@ SERVICE_SYNC_HISTORY = "sync_history"
 SERVICE_REORDER = "reorder"
 SERVICE_ADD_PRODUCT = "add_product"
 SERVICE_HISTORY = "history"
+SERVICE_IMAGE_CHECK = "image_check"
+IMAGE_CHECK_SCHEMA = vol.Schema({vol.Required("image_id"): cv.string})
 
 SEARCH_SCHEMA = vol.Schema(
     {
@@ -183,7 +184,8 @@ def _product_dict(item: Any) -> dict[str, Any]:
     return {
         "id": _g(item, "id"),
         "name": _g(item, "name"),
-        "image_url": f"{IMAGE_BASE_URL}/{image_id}/small.png" if image_id else None,
+        "image_id": image_id,
+        "image_url": image_url(image_id),
         "unit_quantity": _g(item, "unit_quantity"),
         "price": price,
         "price_text": f"{_euro(price)} €" if price is not None else "",
@@ -417,6 +419,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     history = History(hass)
     await history.async_load()
     hass.data[DOMAIN] = history
+    fetcher = ImageFetcher(hass)
+    hass.http.register_view(PicnicImageView(fetcher))
+
+    async def handle_image_check(call: ServiceCall) -> ServiceResponse:
+        return {"results": await fetcher.check(call.data["image_id"])}
 
     async def _search_clean(client, term: str, limit: int) -> list[dict[str, Any]]:
         """Search the cleaned term; for an unclear entry, every part in turn."""
@@ -571,6 +578,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_HISTORY, handle_history, HISTORY_SCHEMA, SupportsResponse.ONLY
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_IMAGE_CHECK,
+        handle_image_check,
+        IMAGE_CHECK_SCHEMA,
+        SupportsResponse.ONLY,
     )
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_PRODUCT, handle_add, ADD_SCHEMA, SupportsResponse.OPTIONAL

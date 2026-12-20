@@ -97,6 +97,16 @@
           "description": "Anzahl"
         }
       }
+    },
+    "image_check": {
+      "name": "Bild prüfen",
+      "description": "Prüft, welche Picnic-Bildadressen für eine Bild-ID laden.",
+      "fields": {
+        "image_id": {
+          "name": "Bild-ID",
+          "description": "Picnic-Bild-ID"
+        }
+      }
     }
   }
 }
