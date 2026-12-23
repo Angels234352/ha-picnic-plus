@@ -36,6 +36,7 @@ from .const import (
     STORAGE_KEY,
     STORAGE_VERSION,
 )
+from .zeitlimit import ensure_timeout
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -174,6 +175,7 @@ def _picnic_client(hass: HomeAssistant):
     client = _g(runtime, "picnic_api_client")
     if client is None:
         raise HomeAssistantError("Picnic-API-Client nicht gefunden.")
+    ensure_timeout(client)
     return client
 
 
